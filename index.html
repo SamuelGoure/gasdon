@@ -366,6 +366,23 @@
   .v-live i{width:7px;height:7px;border-radius:50%;background:#2f9e5b;animation:pulse 2s infinite}
   .v-logo img{width:100%;height:100%;object-fit:cover}
   .v-edit{margin-top:14px;font-size:13px;color:var(--faint);text-decoration:underline;text-underline-offset:3px}
+  /* vue téléphone sur grand écran : les jours côte à côte */
+  .v-days{display:flex;flex-direction:column}
+  .v-closednote{display:none;align-items:center;gap:8px;margin:0 0 14px;font-size:13px;font-weight:600;letter-spacing:.04em;color:var(--faint)}
+  .v-closednote::before{content:"";width:14px;height:14px;border-radius:4px;background:repeating-linear-gradient(135deg,transparent 0 3px,var(--hair2) 3px 4px);box-shadow:inset 0 0 0 1px var(--hair2)}
+  .v-closednote em{font-style:normal;color:#fff;background:var(--accent);padding:2px 9px;border-radius:999px;font-size:11.5px;margin-left:2px}
+  @media (min-width:760px){
+    .v-wrap{max-width:1280px;padding:48px 40px 48px}
+    .v-name{font-size:44px}
+    .v-logo{width:68px;height:68px;font-size:28px}
+    .v-weekbar{max-width:640px}
+    .v-chips{flex-wrap:wrap;overflow:visible;margin:0;padding:4px 0 20px}
+    .v-days{display:grid;grid-template-columns:repeat(auto-fill,minmax(330px,1fr));gap:16px;align-items:start}
+    .v-day{margin:0}
+    .v-days .v-day.closed{display:none}
+    .v-closednote{display:flex !important}
+  }
+  @media (min-width:1400px){ .v-days{grid-template-columns:repeat(4,1fr)} }
 </style>
 </head>
 <body>
@@ -1262,6 +1279,9 @@ function showViewer(getV, live){
       <div class="v-chips"><button class="v-chip${me?"":" on"}" data-me="">Tout le monde</button>${V.people.map(p=>`<button class="v-chip${me===p.name?" on":""}" data-me="${esc(p.name)}"><i style="background:${esc(p.color)}"></i>${esc(p.name)}</button>`).join("")}</div>`;
     const list = me ? V.people.filter(p=>p.name===me) : V.people;
     let total = 0;
+    const closedDays = DAYS.map((d,di)=>di).filter(di=>(V.x||[]).includes(di));
+    if(closedDays.length) h += `<div class="v-closednote">Fermé ${closedDays.map(di=>{ const dt = addDays(mon,di); return DAYS[di].toLowerCase()+" "+dt.getDate()+(key(dt)===todayKey?` <em>aujourd'hui</em>`:""); }).join(" et ")}</div>`;
+    h += `<div class="v-days">`;
     DAYS.forEach((d,di)=>{
       const date = addDays(mon,di), today = key(date)===todayKey, closed = (V.x||[]).includes(di);
       h += `<section class="v-day${today?" today":""}${closed?" closed":""}" ${today?'id="v-today"':""}>
@@ -1279,6 +1299,7 @@ function showViewer(getV, live){
       }
       h += `</section>`;
     });
+    h += `</div>`;
     if(me) h += `<div class="v-total">Total de la semaine <b>${hm(total)}</b></div>`;
     h += `<footer class="credit"><b>Developed by Samuel Gouré</b>${live?`<br><button class="v-edit" id="vEdit">Modifier les horaires</button>`:""}</footer></div>`;
     $("viewer").innerHTML = h;
