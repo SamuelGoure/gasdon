@@ -781,7 +781,9 @@ function mins(t){ const [h,m] = t.split(":").map(Number); return h*60+m; }
 function fmt(t){ const [h,m] = t.split(":"); return (+h)+(m==="00"?"h":"h"+m); }
 function hm(n){ const h = Math.floor(n/60), m = n%60; return h+"h"+(m?String(m).padStart(2,"0"):""); }
 function working(c){ return c && (c.t==="work"||c.t==="occ") && c.s && c.e; }
-function dur(c){ return working(c) ? Math.max(0,mins(c.e)-mins(c.s)) : 0; }
+// durée d'une plage en minutes. Une fin plus tôt que le début (au plus 6h du matin) = le lendemain : 19h → 3h = 8h
+function span(s, e){ const d = mins(e)-mins(s); return d>0 ? d : (d<0 && mins(e)<=360 ? d+1440 : 0); }
+function dur(c){ return working(c) ? span(c.s, c.e) : 0; }
 function cell(p,di,s){ return (p.d[di]||{})[s] || R; }
 function esc(s){ return String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c])); }
 function initials(n){ return n.trim().split(/\s+/).map(x=>x[0]||"").slice(0,2).join("").toUpperCase(); }
@@ -862,7 +864,7 @@ function render(){
       h += `<div class="cell day${todayCls(di)}">`;
       ["m","a"].forEach(s=>{
         const c = cell(p,di,s); total += dur(c);
-        const live = thisWeek && di===todayIdx && working(c) && nowMin>=mins(c.s) && nowMin<mins(c.e);
+        const live = thisWeek && di===todayIdx && working(c) && (mins(c.e)>mins(c.s) ? nowMin>=mins(c.s) && nowMin<mins(c.e) : nowMin>=mins(c.s));
         let inner;
         if(c.t==="repos") inner = `<span class="t">Repos</span>`;
         else if(c.t==="ecole") inner = `<span class="t">École</span>`;
@@ -903,7 +905,8 @@ function setType(t){
 }
 function showLen(){
   const s = $("tStart").value, e = $("tEnd").value;
-  $("len").textContent = s && e && mins(e)>mins(s) ? hm(mins(e)-mins(s))+" de travail" : "";
+  const d = s && e ? span(s, e) : 0;
+  $("len").textContent = d ? hm(d)+" de travail"+(mins(e)<mins(s) ? ", fin le lendemain" : "") : "";
 }
 $("tStart").oninput = $("tEnd").oninput = showLen;
 
@@ -951,7 +954,7 @@ $("form").addEventListener("submit", e=>{
   if(note) c.note = note;
   if(curType==="work"||curType==="occ"){
     c.s = $("tStart").value; c.e = $("tEnd").value;
-    if(!c.s || !c.e || mins(c.e)<=mins(c.s)){ e.preventDefault(); $("err").textContent = "La fin doit être après le début."; return; }
+    if(!c.s || !c.e || !span(c.s, c.e)){ e.preventDefault(); $("err").textContent = "La fin doit être après le début. Après minuit, mettez l'heure de fin (jusqu'à 6h du matin)."; return; }
   }
   (p.d[di] ??= {})[s] = c;
   persist(); render();
