@@ -383,6 +383,20 @@
     .v-closednote{display:flex !important}
   }
   @media (min-width:1400px){ .v-days{grid-template-columns:repeat(4,1fr)} }
+  /* traits du tableau : nets et visibles */
+  :root{--line:rgba(26,23,22,.13);--line2:rgba(26,23,22,.32)}
+  :root[data-theme="dark"]{--line:rgba(255,255,255,.11);--line2:rgba(255,255,255,.28)}
+  .grid>.cell{border-bottom:1px solid var(--line);border-right:1px solid var(--line)}
+  .grid>.cell.lastcol{border-right:0}
+  .grid>.cell.head{border-bottom:1.5px solid var(--line2)}
+  .grid>.who,.grid>.foot.lbl,.grid>.cell.head:first-child{border-right:1.5px solid var(--line2)}
+  .grid>.total{border-left:0}
+  .grid>.cell.frow{border-top:1.5px solid var(--line2);margin-top:-1px}
+  .sync[hidden]{display:none}
+  .day::after{content:"";position:absolute;left:16px;right:16px;top:50%;border-top:1px dashed var(--line);pointer-events:none}
+  .slot .t{font-weight:600}
+  .slot.repos .t{font-weight:500}
+  .head .d{color:var(--ink);font-weight:600}
 </style>
 </head>
 <body>
@@ -722,7 +736,7 @@ function render(){
       ? `<div class="cell head closed-col" title="Fermé"><div class="d">${d}</div><div class="n" style="color:var(--faint)">${date.getDate()}</div></div>`
       : `<div class="cell head${thisWeek&&i===todayIdx?" today":""}${todayCls(i)}"><div class="d">${d}</div><div class="n">${date.getDate()}</div></div>`;
   });
-  h += `<div class="cell head" style="text-align:left;padding-left:24px"><div class="d">Total</div></div>`;
+  h += `<div class="cell head lastcol" style="text-align:left;padding-left:24px"><div class="d">Total</div></div>`;
 
   W.people.forEach((p,pi)=>{
     let total = 0;
@@ -744,20 +758,20 @@ function render(){
       h += `</div>`;
     });
     const pct = Math.min(100, total/(MAX_HOURS*60)*100);
-    h += `<div class="cell total"><div class="h${total>MAX_HOURS*60?" over":""}">${hm(total)}</div><div class="meter"><span style="width:${pct}%"></span></div></div>`;
+    h += `<div class="cell total lastcol"><div class="h${total>MAX_HOURS*60?" over":""}">${hm(total)}</div><div class="meter"><span style="width:${pct}%"></span></div></div>`;
   });
 
-  h += `<div class="cell foot lbl" style="border:0">Présents</div>`;
+  h += `<div class="cell foot lbl frow" style="border-bottom:0">Présents</div>`;
   DAYS.forEach((_,di)=>{
-    if(closed.includes(di)){ h += `<div class="cell closed-col" style="border:0"></div>`; return; }
-    h += `<div class="cell cov${todayCls(di)}" style="border:0">`;
+    if(closed.includes(di)){ h += `<div class="cell closed-col frow" style="border-bottom:0"></div>`; return; }
+    h += `<div class="cell cov frow${todayCls(di)}" style="border-bottom:0">`;
     ["m","a"].forEach(s=>{
       const n = W.people.filter(p=>working(cell(p,di,s))).length;
       h += `<div class="row${n<S().minStaff?" low":""}${n===0?" zero":""}" title="${n} ${s==="m"?"le matin":"l'après-midi"}">${"<i></i>".repeat(n)}</div>`;
     });
     h += `</div>`;
   });
-  h += `<div class="cell" style="border:0"></div>`;
+  h += `<div class="cell lastcol frow" style="border-bottom:0"></div>`;
   g.innerHTML = h;
   renderPrint();
 }
