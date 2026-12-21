@@ -453,6 +453,24 @@
   .ghost.ico svg{opacity:.75}
   .pill.print{margin:0 0 0 8px}
   @media (max-width:900px){ .bar-top .when{margin-left:0} }
+  /* présents aux couleurs de chacun */
+  .cov{gap:12px}
+  .cov .row{height:12px;gap:5px}
+  .cov .row i{width:11px;height:11px;opacity:1;box-shadow:0 0 0 1.5px var(--paper)}
+  .cov .row.low i{opacity:1}
+  .cov .row.low{padding:3px 6px;margin:-3px auto;border-radius:999px;box-shadow:inset 0 0 0 1.5px var(--alert)}
+  .pt tfoot td.pres{vertical-align:top}
+  .pt tfoot td.pres b{display:block;font-weight:800;line-height:1}
+  .pt tfoot .pd{display:flex;flex-wrap:wrap;justify-content:center;gap:.7mm;margin-top:1.2mm;padding:0 1mm}
+  .pt tfoot .pd i{width:2.6mm;height:2.6mm;border-radius:50%;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+  .grid>.cell.head[data-day]{cursor:pointer}
+  .grid>.cell.head[data-day]:hover .d{color:var(--accent)}
+  /* équipe nombreuse : la feuille tient sur une page */
+  .pt.dense .w b{font-size:10.5pt;line-height:1.05}
+  .pt.dense .w em{font-size:9.5pt;line-height:1.05}
+  .pt.dense i.nt{font-size:6.3pt;margin-top:.2mm;line-height:1.05}
+  .pt.dense tbody th{font-size:9.5pt}
+  .pt.dense .tot{font-size:11pt}
 </style>
 </head>
 <body>
@@ -764,14 +782,18 @@ function initials(n){ return n.trim().split(/\s+/).map(x=>x[0]||"").slice(0,2).j
 function week(m = monday){
   const k = key(m);
   if(!store.weeks[k]){
-    const prev = Object.keys(store.weeks).filter(x=>x<k).sort().pop();
-    store.weeks[k] = prev ? clone(store.weeks[prev]) : clone(TEMPLATE);
+    // reprend la dernière semaine normale (jamais une semaine spéciale comme Noël)
+    const prev = Object.keys(store.weeks).filter(x=>x<k && !store.weeks[x].special).sort().pop();
+    store.weeks[k] = prev ? clone(store.weeks[prev]) : clone(TEMPLATE);
+    delete store.weeks[k].closed; delete store.weeks[k].special; delete store.weeks[k].note;
     persist();
   }
   const W = store.weeks[k];
   W.people.forEach((p,i)=>{ p.color ??= PEOPLE_COLORS[i%PEOPLE_COLORS.length]; });
   return W;
 }
+// jours fermés d'une semaine : ceux de la semaine si elle a ses propres jours, sinon les réglages
+function closedOf(m = monday){ const W = store.weeks[key(m)]; return (W && Array.isArray(W.closed)) ? W.closed : S().closed; }
 function snapshot(msg, mondays = [monday]){
   undoSnap = {};
   mondays.forEach(m=>{ const k = key(m); undoSnap[k] = store.weeks[k] ? clone(store.weeks[k]) : null; });
@@ -798,7 +820,7 @@ function render(){
   document.body.classList.toggle("mode-month", mode==="month");
   document.querySelectorAll("#modeSeg button").forEach(b=>b.classList.toggle("on", b.dataset.v===mode));
   if(mode==="month") return renderMonth();
-  const W = week(), closed = S().closed, g = $("grid");
+  const W = week(), closed = closedOf(monday), g = $("grid");
   const now = new Date(), thisWeek = key(mondayOf(now))===key(monday);
   const todayIdx = (now.getDay()+6)%7, nowMin = now.getHours()*60+now.getMinutes();
   const sun = addDays(monday,6), M = {month:"long"};
@@ -819,8 +841,8 @@ function render(){
   DAYS.forEach((d,i)=>{
     const date = addDays(monday,i);
     h += closed.includes(i)
-      ? `<div class="cell head closed-col" title="Fermé"><div class="d">${d}</div><div class="n" style="color:var(--faint)">${date.getDate()}</div></div>`
-      : `<div class="cell head${thisWeek&&i===todayIdx?" today":""}${todayCls(i)}"><div class="d">${d}</div><div class="n">${date.getDate()}</div></div>`;
+      ? `<div class="cell head closed-col" data-day="${i}" title="Fermé. Cliquer pour ouvrir ce jour cette semaine"><div class="d">${d}</div><div class="n" style="color:var(--faint)">${date.getDate()}</div></div>`
+      : `<div class="cell head${thisWeek&&i===todayIdx?" today":""}${todayCls(i)}" data-day="${i}" title="Cliquer pour fermer ce jour cette semaine"><div class="d">${d}</div><div class="n">${date.getDate()}</div></div>`;
   });
   h += `<div class="cell head lastcol" style="text-align:left;padding-left:24px"><div class="d">Total</div></div>`;
 
@@ -852,8 +874,8 @@ function render(){
     if(closed.includes(di)){ h += `<div class="cell closed-col frow" style="border-bottom:0"></div>`; return; }
     h += `<div class="cell cov frow${todayCls(di)}" style="border-bottom:0">`;
     ["m","a"].forEach(s=>{
-      const n = W.people.filter(p=>working(cell(p,di,s))).length;
-      h += `<div class="row${n<S().minStaff?" low":""}${n===0?" zero":""}" title="${n} ${s==="m"?"le matin":"l'après-midi"}">${"<i></i>".repeat(n)}</div>`;
+      const on = W.people.filter(p=>working(cell(p,di,s))), n = on.length;
+      h += `<div class="row${n<S().minStaff?" low":""}${n===0?" zero":""}" title="${s==="m"?"Matin":"Après-midi"} : ${n?esc(on.map(p=>p.name).join(", ")):"personne"}">${on.map(p=>`<i style="background:${p.color}"></i>`).join("")}</div>`;
     });
     h += `</div>`;
   });
@@ -879,6 +901,16 @@ function showLen(){
 $("tStart").oninput = $("tEnd").oninput = showLen;
 
 $("grid").addEventListener("click", e=>{
+  const hd = e.target.closest(".head[data-day]");
+  if(hd){
+    const di = +hd.dataset.day, W = week(), cl = [...closedOf(monday)], isC = cl.includes(di);
+    const dt = addDays(monday,di), nom = DAYS[di].toLowerCase()+" "+dt.getDate();
+    if(!confirm(isC ? `Ouvrir ${nom}, pour cette semaine seulement\u00a0?` : `Fermer ${nom}, pour cette semaine seulement\u00a0?`)) return;
+    snapshot(isC ? `${cap(nom)} ouvert cette semaine` : `${cap(nom)} fermé cette semaine`);
+    W.closed = isC ? cl.filter(x=>x!==di) : [...cl, di].sort();
+    if(JSON.stringify(W.closed)===JSON.stringify([...S().closed].sort())) delete W.closed;
+    persist(); render(); return;
+  }
   const W = week(), t = e.target.closest("button"); if(!t) return;
   if(t.dataset.del){
     const i = +t.dataset.del; snapshot(W.people[i].name+" retiré(e)");
@@ -1049,14 +1081,14 @@ function weekLabel(m){
   return "du "+m.getDate()+(m.getMonth()===sun.getMonth()?"":" "+m.toLocaleDateString("fr-FR",M))+" au "+sun.getDate()+" "+sun.toLocaleDateString("fr-FR",M);
 }
 function renderMonth(){
-  const s = S(), closed = s.closed, weeks = weeksOfMonth(monthAnchor), mon = monthAnchor.getMonth();
+  const s = S(), weeks = weeksOfMonth(monthAnchor), mon = monthAnchor.getMonth();
   const now = new Date(), thisMon = key(mondayOf(now));
   $("title").textContent = cap(MONTH(monthAnchor));
   $("weekNote").style.display = "none";
   $("range").textContent = weeks.length+" semaines, de la semaine "+isoWeek(weeks[0])+" à la semaine "+isoWeek(weeks[weeks.length-1]);
   let h = "";
   weeks.forEach(m=>{
-    const W = week(m), cur = key(m)===thisMon;
+    const W = week(m), cur = key(m)===thisMon, closed = closedOf(m);
     h += `<section class="m-week${cur?" cur":""}">
       <div class="m-head"><div><b>Semaine ${isoWeek(m)}</b><span>${weekLabel(m)}</span></div>
         ${W.note?`<em class="m-note">${esc(W.note)}</em>`:""}<button class="ghost" data-open="${key(m)}">Modifier cette semaine</button></div>
@@ -1125,7 +1157,7 @@ async function doPrint(mondays){
 $("printWeek").onclick = ()=>doPrint([monday]);
 $("printMonth").onclick = ()=>doPrint(weeksOfMonth(monthAnchor));
 function pageHTML(monday, idx){
-  const W = week(monday), s = S(), closed = s.closed;
+  const W = week(monday), s = S(), closed = closedOf(monday);
   const sun = addDays(monday,6), M = {month:"long"};
   const n = Math.max(1, W.people.length);
   // hauteur des lignes : remplit la page, sans dépasser 17 mm par personne
@@ -1147,7 +1179,7 @@ function pageHTML(monday, idx){
 
   // les 7 jours sont toujours affichés ; un jour fermé = une seule colonne « Fermé »
   const all = DAYS.map((d,i)=>i), isC = i => closed.includes(i);
-  h += `<table class="pt" style="--rowh:${rowh}mm"><colgroup><col style="width:35mm">`;
+  h += `<table class="pt${n>8?" dense":""}" style="--rowh:${rowh}mm"><colgroup><col style="width:35mm">`;
   all.forEach(i=>h += isC(i) ? `<col style="width:12mm">` : `<col><col>`);
   h += `<col style="width:19mm"></colgroup><thead><tr class="p-day"><th></th>`;
   all.forEach(i=>h += `<th${isC(i)?` class="cl-h"`:` colspan="2"`}><span>${isC(i)?DAYS[i].slice(0,3)+".":DAYS[i]}</span><b>${addDays(monday,i).getDate()}</b></th>`);
@@ -1175,8 +1207,8 @@ function pageHTML(monday, idx){
   all.forEach(di=>{
     if(isC(di)){ h += `<td class="g"></td>`; return; }
     ["m","a"].forEach(sl=>{
-      const k = W.people.filter(p=>working(cell(p,di,sl))).length;
-      h += `<td class="${sl==="m"?"g":""}${k<s.minStaff?" low":""}">${k}</td>`;
+      const on = W.people.filter(p=>working(cell(p,di,sl))), k = on.length;
+      h += `<td class="pres${sl==="m"?" g":""}${k<s.minStaff?" low":""}"><b>${k}</b><span class="pd">${on.map(p=>`<i style="background:${p.color}"></i>`).join("")}</span></td>`;
     });
   });
   h += `<td></td></tr></tfoot></table>`;
@@ -1217,7 +1249,7 @@ async function inflate(u8){ return new Response(new Blob([u8]).stream().pipeThro
 
 async function packWeek(m = monday){
   const W = week(m), s = S();
-  const data = {k:key(m), n:s.name, d:s.desc, c:s.color, x:s.closed, w:W.note||"",
+  const data = {k:key(m), n:s.name, d:s.desc, c:s.color, x:closedOf(m), w:W.note||"",
     p:W.people.map(p=>[p.name, p.color, DAYS.map((_,di)=>encSlot(cell(p,di,"m"))+"."+encSlot(cell(p,di,"a"))).join(",")])};
   return b64u(await deflate(JSON.stringify(data)));
 }
@@ -1234,7 +1266,7 @@ function weekText(m){
   let out = (s.name||"Emploi du temps")+"\nSemaine "+isoWeek(m)+", du "+d2(m)+" au "+d2(sun)+(W.note?"\n"+W.note:"")+"\n";
   DAYS.forEach((d,di)=>{
     out += "\n"+d.toUpperCase()+" "+addDays(m,di).getDate();
-    if(s.closed.includes(di)){ out += " : fermé\n"; return; }
+    if(closedOf(m).includes(di)){ out += " : fermé\n"; return; }
     out += "\n";
     W.people.forEach(p=>{
       const parts = ["m","a"].map(sl=>cell(p,di,sl)).map(c=>working(c) ? t(c) : c.t==="ecole" ? "école"+(c.note?" ("+c.note+")":"") : c.note ? c.note : "").filter(Boolean);
@@ -1345,7 +1377,7 @@ async function refreshFromServer(redraw){
 // semaine prête à afficher, depuis les données de la page
 function weekView(m){
   const W = week(m), s = S();
-  return {k:key(m), n:s.name, d:s.desc, c:s.color, x:s.closed, w:W.note||"", logo:s.logo,
+  return {k:key(m), n:s.name, d:s.desc, c:s.color, x:closedOf(m), w:W.note||"", logo:s.logo,
     people:W.people.map(p=>({name:p.name, color:p.color, d:DAYS.map((_,di)=>({m:cell(p,di,"m"), a:cell(p,di,"a")}))}))};
 }
 async function openViewer(str){
