@@ -397,6 +397,49 @@
   .slot .t{font-weight:600}
   .slot.repos .t{font-weight:500}
   .head .d{color:var(--ink);font-weight:600}
+  /* mode d'emploi : une étape à la fois */
+  html:has(dialog[open]){overflow:hidden}
+  .g-card{width:min(480px,92vw);padding:28px 30px 24px;overflow:hidden}
+  .g-top{display:flex;justify-content:space-between;align-items:center;margin-bottom:6px}
+  .g-top .eyebrow{margin:0}
+  .g-skip{font-size:13px;color:var(--faint)}
+  .g-skip:hover{color:var(--ink)}
+  .g-stage{display:grid}
+  .g-step{grid-area:1/1;text-align:center;padding:10px 6px 0;opacity:0;transform:translateX(24px);transition:opacity .35s,transform .35s cubic-bezier(.2,.8,.2,1);pointer-events:none}
+  .g-step.on{opacity:1;transform:none;pointer-events:auto}
+  .g-step.past{transform:translateX(-24px)}
+  .g-step h3{font:400 28px/1.15 var(--serif);letter-spacing:-.02em;margin:22px 0 10px}
+  .g-step p{color:var(--soft);font-size:15.5px;line-height:1.55;max-width:360px;margin:0 auto;min-height:48px}
+  .g-vis{height:150px;border-radius:20px;background:var(--accent-bg);display:flex;align-items:center;justify-content:center;gap:12px}
+  .g-slot{background:var(--paper);border-radius:14px;padding:14px 20px;box-shadow:0 8px 24px -10px rgba(0,0,0,.25);font-size:20px;display:flex;align-items:center}
+  .g-slot b{font-weight:600}
+  .g-slot i{font-style:normal;color:var(--faint);margin:0 8px}
+  .g-slot.col{flex-direction:column;gap:4px}
+  .g-slot em{font-style:normal;font-size:13px;font-weight:700;color:var(--accent)}
+  .g-arrow{width:38px;height:38px;border-radius:50%;border:1px solid var(--line2);display:grid;place-items:center;font-size:18px;color:var(--soft);background:var(--paper)}
+  .g-wk{display:flex;flex-direction:column;text-align:left;margin:0 6px}
+  .g-wk b{font:400 22px var(--serif)}
+  .g-wk small{color:var(--soft);font-size:13px}
+  .g-seg{display:flex;background:var(--hair);border-radius:12px;padding:4px}
+  .g-seg span{padding:9px 22px;border-radius:9px;font-size:15px;color:var(--soft)}
+  .g-seg .on{background:var(--paper);color:var(--ink);font-weight:600;box-shadow:0 1px 3px rgba(0,0,0,.1)}
+  .g-av{width:48px;height:48px;border-radius:50%;display:grid;place-items:center;color:#fff;font:500 16px var(--serif);margin-left:-10px;box-shadow:0 0 0 4px var(--paper)}
+  .g-av:first-child{margin-left:0}
+  .g-av.add{background:var(--paper);color:var(--accent);font:400 24px var(--sans);box-shadow:0 0 0 4px var(--paper),inset 0 0 0 1.5px var(--accent)}
+  .g-sheet{position:relative;width:150px;height:100px;background:var(--paper);border-radius:8px;box-shadow:0 10px 28px -10px rgba(0,0,0,.3);padding:16px 14px;display:flex;flex-direction:column;gap:9px}
+  .g-sheet i{display:block;height:7px;border-radius:4px;background:var(--hair2)}
+  .g-sheet i:first-child{width:55%;background:var(--accent);opacity:.8}
+  .g-qr{position:absolute;left:12px;bottom:10px;width:22px;height:22px;border-radius:3px;background:conic-gradient(var(--ink) 0 25%,transparent 0 50%,var(--ink) 0 75%,transparent 0) 0 0/8px 8px;box-shadow:0 0 0 1.5px var(--ink)}
+  .g-sw{width:40px;height:40px;border-radius:50%;box-shadow:0 0 0 4px var(--paper)}
+  .g-sw:first-child{box-shadow:0 0 0 3px var(--paper),0 0 0 5px var(--ink)}
+  .g-foot{display:flex;justify-content:space-between;align-items:center;margin-top:26px}
+  .g-dots{display:flex;gap:7px}
+  .g-dots button{width:7px;height:7px;border-radius:999px;background:var(--hair2);padding:0;transition:all .3s}
+  .g-dots button.on{width:22px;background:var(--accent)}
+  .g-btns{display:flex;gap:6px}
+  .g-btns .ghost[disabled]{visibility:hidden}
+  button:focus{outline:none}
+  button:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
 </style>
 </head>
 <body>
@@ -550,24 +593,49 @@
 
 <!-- mode d'emploi -->
 <dialog id="guide">
-  <div class="card wide">
-    <div class="eyebrow">Mode d'emploi</div>
-    <h2>Bienvenue</h2>
-    <ol class="steps">
-      <li><b>Changer un horaire</b><p>Cliquez sur une case. Choisissez Travail, Occasionnel, Repos ou École, réglez les heures, puis « Enregistrer ».</p></li>
-      <li><b>Ajouter un commentaire</b><p>Dans la fenêtre d'une case, écrivez un commentaire (commandes, à voir, pause 30 min) ou touchez une suggestion. Sous la date, « + Ajouter une note pour la semaine » sert pour un titre comme « Noël 2026 ».</p></li>
-      <li><b>Changer de semaine</b><p>Les flèches ‹ et › à côté de la date, ou les flèches du clavier. « Aujourd'hui » ramène à la semaine en cours.</p></li>
-      <li><b>Préparer la semaine suivante</b><p>Une nouvelle semaine reprend toute seule la précédente. Il ne reste qu'à changer ce qui bouge.</p></li>
-      <li><b>Préparer tout le mois d'un coup</b><p>Touchez « Mois » en haut à gauche. Vous voyez toutes les semaines du mois. « Remplir le mois » recopie une semaine modèle sur les semaines choisies. « Imprimer le mois » sort une feuille par semaine.</p></li>
-      <li><b>Ajouter ou retirer une personne</b><p>« Ajouter une personne » en haut. Pour retirer, passez la souris sur un prénom puis « Retirer ».</p></li>
-      <li><b>Renommer, changer une couleur</b><p>Cliquez sur un prénom pour le modifier. Cliquez sur le rond de couleur pour en choisir une autre.</p></li>
-      <li><b>La boutique à votre image</b><p>« Personnaliser » : nom, description, couleur, logo, jours de fermeture, mode clair ou sombre.</p></li>
-      <li><b>Suivre sur téléphone</b><p>Chaque feuille imprimée porte un code QR. En le scannant, chacun voit les horaires de la semaine sur son téléphone, et peut toucher son prénom pour ne voir que les siens. Le bouton « Code QR » l'affiche aussi à l'écran.</p></li>
-      <li><b>Imprimer pour l'affichage</b><p>« Imprimer » donne une feuille A4 en paysage, prête à afficher.</p></li>
-    </ol>
-    <div class="tip"><b>Bon à savoir.</b> Tout s'enregistre tout seul sur cet ordinateur. Une erreur ? Le bouton « Annuler » apparaît en bas quelques secondes. Pour garder une copie de sécurité : « Personnaliser », puis « Enregistrer une copie ».</div>
-    <div class="tip">Le total d'heures passe en rouge au-dessus de 48h. Les points « Présents » passent en rouge quand il manque du monde. Le créneau en cours est entouré.</div>
-    <div class="actions"><button class="primary" data-close>C'est compris</button></div>
+  <div class="card g-card">
+    <div class="g-top"><div class="eyebrow">Mode d'emploi</div><button class="g-skip" data-close>Passer</button></div>
+    <div class="g-stage" id="gStage">
+      <section class="g-step">
+        <div class="g-vis"><span class="g-slot"><b>7h30</b><i>→</i><b>13h</b></span></div>
+        <h3>Changer un horaire</h3>
+        <p>Cliquez sur une case, choisissez l'horaire, puis enregistrez.</p>
+      </section>
+      <section class="g-step">
+        <div class="g-vis"><span class="g-slot col"><span><b>9h</b><i>→</i><b>13h30</b></span><em>Commandes</em></span></div>
+        <h3>Ajouter un commentaire</h3>
+        <p>Commandes, à voir, pause : il s'affiche sous l'horaire. Une note de semaine aussi, sous la date.</p>
+      </section>
+      <section class="g-step">
+        <div class="g-vis"><span class="g-arrow">‹</span><span class="g-wk"><b>Semaine 52</b><small>21 au 27 décembre</small></span><span class="g-arrow">›</span></div>
+        <h3>Changer de semaine</h3>
+        <p>Les flèches à côté de la date. Une nouvelle semaine reprend la précédente.</p>
+      </section>
+      <section class="g-step">
+        <div class="g-vis"><span class="g-seg"><span>Semaine</span><span class="on">Mois</span></span></div>
+        <h3>Tout le mois d'un coup</h3>
+        <p>Touchez « Mois », puis « Remplir le mois » à partir d'une semaine modèle.</p>
+      </section>
+      <section class="g-step">
+        <div class="g-vis"><span class="g-av" style="background:#7a1f2b">JM</span><span class="g-av" style="background:#b5523b">E</span><span class="g-av" style="background:#2f7d6d">F</span><span class="g-av add">+</span></div>
+        <h3>Votre équipe</h3>
+        <p>Ajoutez une personne. Cliquez sur un prénom pour le changer, sur sa pastille pour la couleur.</p>
+      </section>
+      <section class="g-step">
+        <div class="g-vis"><span class="g-sheet"><i></i><i></i><i></i><span class="g-qr"></span></span></div>
+        <h3>Imprimer et partager</h3>
+        <p>Une feuille A4 prête à afficher, avec un code QR pour lire les horaires en temps réel.</p>
+      </section>
+      <section class="g-step">
+        <div class="g-vis"><span class="g-sw" style="background:#7a1f2b"></span><span class="g-sw" style="background:#2f5d46"></span><span class="g-sw" style="background:#1f4e6e"></span><span class="g-sw" style="background:#b07a2a"></span></div>
+        <h3>À votre image</h3>
+        <p>« Personnaliser » : nom, couleur, logo et jours de fermeture. Tout s'enregistre tout seul.</p>
+      </section>
+    </div>
+    <div class="g-foot">
+      <div class="g-dots" id="gDots"></div>
+      <div class="g-btns"><button class="ghost" id="gPrev">Retour</button><button class="primary" id="gNext">Suivant</button></div>
+    </div>
   </div>
 </dialog>
 
@@ -1332,6 +1400,28 @@ function showViewer(getV, live){
     document.addEventListener("visibilitychange", ()=>{ if(!document.hidden) refreshFromServer(draw); });
   }
 }
+
+/* ---------- mode d'emploi pas à pas ---------- */
+(function(){
+  const steps = [...document.querySelectorAll("#gStage .g-step")];
+  let i = 0;
+  $("gDots").innerHTML = steps.map((_,k)=>`<button aria-label="Étape ${k+1}"></button>`).join("");
+  const dots = [...$("gDots").children];
+  function show(n){
+    i = Math.max(0, Math.min(steps.length-1, n));
+    steps.forEach((s,k)=>{ s.classList.toggle("on", k===i); s.classList.toggle("past", k<i); });
+    dots.forEach((d,k)=>d.classList.toggle("on", k===i));
+    $("gPrev").disabled = i===0;
+    $("gNext").textContent = i===steps.length-1 ? "C'est parti" : "Suivant";
+  }
+  $("gNext").onclick = ()=>{ if(i===steps.length-1) $("guide").close(); else show(i+1); };
+  $("gPrev").onclick = ()=>show(i-1);
+  $("gDots").addEventListener("click", e=>{ const k = dots.indexOf(e.target); if(k>=0) show(k); });
+  $("guide").addEventListener("keydown", e=>{ if(e.key==="ArrowRight") show(i+1); if(e.key==="ArrowLeft") show(i-1); });
+  const open = $("guide").showModal.bind($("guide"));
+  $("guide").showModal = ()=>{ show(0); open(); $("gNext").focus(); };
+  show(0);
+})();
 
 /* ---------- démarrage ---------- */
 $("guideBtn").onclick = ()=>$("guide").showModal();
